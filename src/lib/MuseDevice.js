@@ -3,12 +3,12 @@ import { MuseCircularBuffer } from "./CircularBuffer";
 /**
  * An abstract base class for interfaces that connect to a Muse headband.
  * Subclasses can implement any of the following abstract methods:
- * - batteryData       - called when an event with battery data is received (use eventBatteryData to get it)
- * - accelerometerData - called when an event with accelerometer data is received (use eventAccelerometerData to get it)
- * - gyroscopeData     - called when an event with gyroscope data is received (use eventGyroscopeData to get it)
- * - controlData       - called when an event with control data is received (use eventControlData to get it)
- * - eegData           - called when an event with EEG data is received (use eventEegData to get it)
- * - ppgData           - called when an event with PPG data is received (use eventPpgData to get it)
+ * - batteryData       - called when new battery data is received
+ * - accelerometerData - called when new accelerometer data is received
+ * - gyroscopeData     - called when new gyroscope data is received
+ * - controlData       - called when new control data is received
+ * - eegData           - called when new EEG data is received
+ * - ppgData           - called when new PPG data is received
  * - disconnected      - called when the Muse headband is disconnected
  */
 export class MuseBase {
@@ -52,63 +52,130 @@ export class MuseBase {
   }
 
   /**
-   * Processes the battery level data from the given event.
+   * Processes the latest battery level data.
    *
    * @abstract
-   * @param {Event} event - The event containing the battery data.
+   * @param {number} batteryLevel A number between 0 and 100.
    * @return {void} This function does not return a value.
    */
-  batteryData(event) {}
+  batteryData(batteryLevel) {}
   /**
-   * Processes the accelerometer data from the given event.
+   * Processes the latest accelerometer data.
    *
    * @abstract
-   * @param {Event} event - The event containing the accelerometer data.
+   * @param {[number[], number[], number[]]} data An triple of accelerometer sample arrays,
+   *                                              each sample a number between 0 and 1.
    * @return {void} This function does not return a value.
    */
-  accelerometerData(event) {}
+  accelerometerData(data) {}
   /**
-   * Processes the gyroscope data from the given event.
+   * Processes the latest gyroscope data.
    *
    * @abstract
-   * @param {Event} event - The event containing the gyroscope data.
+   * @param {[number[], number[], number[]]} data An triple of gyroscope sample arrays,
+   *                                              each sample a number between 0 and 1.
    * @return {void} This function does not return a value.
    */
-  gyroscopeData(event) {}
+  gyroscopeData(data) {}
   /**
-   * A function that processes control data from the given event.
+   * Processes the latest control data.
    *
    * @abstract
-   * @param {Event} event - The event containing the control data.
+   * @param {object} data A dictionary of control data values.
    * @return {void} This function does not return a value.
    */
-  controlData(event) {}
+  controlData(data) {}
   /**
-   * Processes EEG data from the given event.
+   * Processes the latest EEG data.
    *
    * @abstract
    * @param {number} n - The index of the EEG channel.
-   * @param {Event} event - The event containing the EEG data.
+   * @param {number[]} samples An array of samples, each a number between 0 and 2^12.
    * @return {void} This function does not return a value.
    */
-  eegData(n, event) {}
+  eegData(n, samples) {}
   /**
-   * Processes PPG data from the given event.
+   * Processes the latest PPG data.
    *
    * @abstract
    * @param {number} n - The index of the PPG circular buffer to write to.
-   * @param {Event} event - The event containing the PPG data.
+   * @param {number[]} samples An array of samples, each a number between 0 and 2^24.
    * @return {void} This function does not return a value.
    */
-  ppgData(n, event) {}
+  ppgData(n, samples) {}
+
   /**
-   * A method that handles the disconnection event.
+   * Handles the event when the headband is disconnected, for any reason.
+   * Note that this method is called at the end of the `disconnect` method.
    *
    * @abstract
    * @param {void} This function does not take any parameters.
    * @return {void} This function does not return a value.
    */
   disconnected() {}
+
+  /**
+   * Handles the event when the battery is received given event.
+   * By default, calls batteryData on eventBatteryData.
+   *
+   * @param {Event} event - The event containing the battery data.
+   * @return {void} This function does not return a value.
+   */
+  batteryDataEvent(event) {
+    this.batteryData(this.eventBatteryData(event));
+  }
+  /**
+   * Handles the event when the accelerometer is received event.
+   * By default, calls accelerometerData on eventAccelerometerData.
+   *
+   * @param {Event} event - The event containing the accelerometer data.
+   * @return {void} This function does not return a value.
+   */
+  accelerometerDataEvent(event) {
+    this.accelerometerData(this.eventAccelerometerData(event));
+  }
+  /**
+   * Handles the event when the gyroscope is received event.
+   * By default, calls gyroscopeData on eventGyroscopeData.
+   *
+   * @param {Event} event - The event containing the gyroscope data.
+   * @return {void} This function does not return a value.
+   */
+  gyroscopeDataEvent(event) {
+    this.gyroscopeData(this.eventGyroscopeData(event));
+  }
+  /**
+   * A function that processes control data from the given event.
+   * By default, calls controlData on eventControlData.
+   *
+   * @param {Event} event - The event containing the control data.
+   * @return {void} This function does not return a value.
+   */
+  controlDataEvent(event) {
+    this.controlData(this.eventControlData(event));
+  }
+  /**
+   * Handles the event when EEG data is received.
+   * By default, calls eegData on eventEEGData.
+   *
+   * @param {number} n - The index of the EEG channel.
+   * @param {Event} event - The event containing the EEG data.
+   * @return {void} This function does not return a value.
+   */
+  eegDataEvent(n, event) {
+    this.eegData(n, this.eventEEGData(event));
+  }
+  /**
+   * Handles the event when PPG data is received.
+   * By default, calls ppgData on eventPPGData.
+   *
+   * @param {number} n - The index of the PPG circular buffer to write to.
+   * @param {Event} event - The event containing the PPG data.
+   * @return {void} This function does not return a value.
+   */
+  ppgDataEvent(n, event) {
+    this.ppgData(n, this.eventPPGData(event));
+  }
 
   /**
    * Decodes information from the given bytes array.
@@ -393,53 +460,53 @@ export class MuseBase {
       service,
       this.#CONTROL_CHARACTERISTIC,
       function (event) {
-        that.controlData(event);
+        that.controlDataEvent(event);
       }
     );
     await this.#connectChar(
       service,
       this.#BATTERY_CHARACTERISTIC,
       function (event) {
-        that.batteryData(event);
+        that.batteryDataEvent(event);
       }
     );
     await this.#connectChar(
       service,
       this.#GYROSCOPE_CHARACTERISTIC,
       function (event) {
-        that.gyroscopeData(event);
+        that.gyroscopeDataEvent(event);
       }
     );
     await this.#connectChar(
       service,
       this.#ACCELEROMETER_CHARACTERISTIC,
       function (event) {
-        that.accelerometerData(event);
+        that.accelerometerDataEvent(event);
       }
     );
     await this.#connectChar(service, this.#PPG1_CHARACTERISTIC, function (event) {
-      that.ppgData(0, event);
+      that.ppgDataEvent(0, event);
     });
     await this.#connectChar(service, this.#PPG2_CHARACTERISTIC, function (event) {
-      that.ppgData(1, event);
+      that.ppgDataEvent(1, event);
     });
     await this.#connectChar(service, this.#PPG3_CHARACTERISTIC, function (event) {
-      that.ppgData(2, event);
+      that.ppgDataEvent(2, event);
     });
     await this.#connectChar(service, this.#EEG1_CHARACTERISTIC, function (event) {
-      that.eegData(0, event);
+      that.eegDataEvent(0, event);
     });
     await this.#connectChar(service, this.#EEG2_CHARACTERISTIC, function (event) {
-      that.eegData(1, event);
+      that.eegDataEvent(1, event);
     });
     await this.#connectChar(service, this.#EEG3_CHARACTERISTIC, function (event) {
-      that.eegData(2, event);
+      that.eegDataEvent(2, event);
     });
     await this.#connectChar(service, this.#EEG4_CHARACTERISTIC, function (event) {
-      that.eegData(3, event);
+      that.eegDataEvent(3, event);
     });
     await this.#connectChar(service, this.#EEG5_CHARACTERISTIC, function (event) {
-      that.eegData(4, event);
+      that.eegDataEvent(4, event);
     });
     await this.#start();
     await this.#sendCommand("v1");
@@ -490,50 +557,49 @@ export class Muse extends MuseBase {
   /**
    * Updates the battery level based on the received event.
    *
-   * @param {Event} event - The event containing the battery data.
+   * @param {number} batteryLevel A number between 0 and 100.
    * @return {void} This function does not return a value.
    */
-  batteryData(event) {
-    this.batteryLevel = this.eventBatteryData(event);
+  batteryData(batteryLevel) {
+    this.batteryLevel = batteryLevel;
   }
   /**
    * Processes the accelerometer data from the given event.
    *
-   * @param {Event} event - The event containing the accelerometer data.
+   * @param {[number[], number[], number[]]} data An triple of accelerometer sample arrays,
+   *                                              each sample a number between 0 and 1.
    * @return {void} This function does not return a value.
    */
-  accelerometerData(event) {
-    const vals = this.eventAccelerometerData(event);
+  accelerometerData(data) {
     for (let i = 0; i < 3; i++) {
-      this.accelerometer[0].write(vals[0][i]);
-      this.accelerometer[1].write(vals[1][i]);
-      this.accelerometer[2].write(vals[2][i]);
+      this.accelerometer[0].write(data[0][i]);
+      this.accelerometer[1].write(data[1][i]);
+      this.accelerometer[2].write(data[2][i]);
     }
   }
   /**
    * Processes the gyroscope data from the given event.
    *
-   * @param {Event} event - The event containing the gyroscope data.
+   * @param {[number[], number[], number[]]} data An triple of gyroscope sample arrays,
+   *                                              each sample a number between 0 and 1.
    * @return {void} This function does not return a value.
    */
-  gyroscopeData(event) {
-    const vals = this.eventAccelerometerData(event);
+  gyroscopeData(data) {
     for (let i = 0; i < 3; i++) {
-      this.gyroscope[0].write(vals[0][i]);
-      this.gyroscope[1].write(vals[1][i]);
-      this.gyroscope[2].write(vals[2][i]);
+      this.gyroscope[0].write(data[0][i]);
+      this.gyroscope[1].write(data[1][i]);
+      this.gyroscope[2].write(data[2][i]);
     }
   }
   /**
    * A function that processes control data from the given event.
    *
-   * @param {Event} event - The event containing the control data.
+   * @param {object} data A dictionary of control data values.
    * @return {void} This function does not return a value.
    */
-  controlData(event) {
-    const tmp = this.eventControlData(event);
-    for (const key in tmp) {
-      this.info[key] = tmp[key];
+  controlData(data) {
+    for (const key in data) {
+      this.info[key] = data[key];
     }
   }
   /**
@@ -541,11 +607,10 @@ export class Muse extends MuseBase {
    * and writes it to the corresponding PPG circular buffer.
    *
    * @param {number} n - The index of the EEG channel.
-   * @param {Event} event - The event containing the EEG data.
+   * @param {number[]} samples An array of samples, each a number between 0 and 2^12.
    * @return {void} This function does not return a value.
    */
-  eegData(n, event) {
-    let samples = this.eventEEGData(event);
+  eegData(n, samples) {
     samples = samples.map(function (x) {
       return 0.48828125 * (x - 0x800);
     });
@@ -557,11 +622,10 @@ export class Muse extends MuseBase {
    * Processes PPG data received from the event and writes it to the corresponding PPG circular buffer.
    *
    * @param {number} n - The index of the PPG circular buffer to write to.
-   * @param {Event} event - The event containing the PPG data.
+   * @param {number[]} samples An array of samples, each a number between 0 and 2^24.
    * @return {void} This function does not return a value.
    */
-  ppgData(n, event) {
-    const samples = this.eventPPGData(event);
+  ppgData(n, samples) {
     for (let i = 0; i < samples.length; i++) {
       this.ppg[n].write(samples[i]);
     }
